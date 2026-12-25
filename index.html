@@ -36,7 +36,7 @@ h2{font-size:21px;margin:0;font-weight:850;letter-spacing:-.015em}
 h3{margin:0}
 p{line-height:1.45}
 a{color:var(--accent)}
-.wrap{max-width:672px;margin:0 auto;padding:18px 16px 118px}
+.wrap{max-width:672px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 118px}
 .accent{color:var(--accent)} .dim{color:var(--dim)} .danger{color:var(--danger)}
 .small{font-size:14px}.tiny{font-size:12.5px}.bold{font-weight:800}.black{font-weight:900}
 .section-title{font-size:20px;font-weight:900;letter-spacing:-.015em;margin:26px 0 12px}
@@ -1051,15 +1051,16 @@ function planCard(plan){
   return html;
 }
 function renderPlans(){
-  var active=state.plans.filter(function(p){return p.status==="active";});
-  var finished=state.plans.filter(function(p){return p.status==="finished";});
+  var byNewest=function(a,b){return (b.startDate||"").localeCompare(a.startDate||"")||b.id-a.id;};
+  var active=state.plans.filter(function(p){return p.status==="active";}).sort(byNewest);
+  var finished=state.plans.filter(function(p){return p.status==="finished";}).sort(byNewest);
   var html='<h1>Training <span class="accent">Plans</span></h1>';
   if(loadError)html+='<p class="error">'+esc(loadError)+"</p>";
   if(state.plans.length===0)html+='<p class="dim">Write your first plan with its training days — Day 1, Day 2, Day 3 — add each day\'s exercises with sets and reps, then log the weight you use each time, at whichever gym you train.</p>';
-  if(active.length)html+='<h2 class="section-title">Active plans</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">'+
+  if(active.length)html+='<h2 class="section-title">'+(active.length===1?"Current plan":"Active plans")+'</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">'+
     active.map(planCard).join("")+"</ul>";
-  if(finished.length)html+='<h2 class="section-title">Finished plans</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px;opacity:.86">'+
-    finished.map(planCard).join("")+"</ul>";
+  if(finished.length)html+='<details style="margin-top:26px"><summary class="ghost full" style="list-style:none;cursor:pointer;font-size:17px;font-weight:900;padding:14px 16px">Previous plans ('+finished.length+') — tap to show</summary><ul style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px;opacity:.86">'+
+    finished.map(planCard).join("")+"</ul></details>";
   if(ui.newPlanOpen||state.plans.length===0){
     html+='<form class="form-card" data-form="new-plan"><h2>New plan</h2>'+
       '<div class="field"><label class="label" for="plan-name">Plan name</label>'+
