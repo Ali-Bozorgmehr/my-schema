@@ -1,4 +1,4 @@
-# My Schema
+# Training schema by Ali
 
 A personal training-plan app: plans with training days and exercises, supersets, gym choice per session, equipment per exercise (dumbbell, barbell, machine, cable, body weight), previous weights prefilled, autosave while training, and progress trends.
 
