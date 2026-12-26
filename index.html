@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-26.3";
+var APP_VERSION="2026-12-26.4";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1096,7 +1096,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 26 Dec 2026 · icon name</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 26 Dec 2026 · Share tab</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1977,6 +1977,23 @@ function renderProgressOverlay(){
   }
   return html+"</div></div>";
 }
+var SHARE_URL="https://ali-bozorgmehr.github.io/my-schema/";
+function renderShare(){
+  return '<h1>Share <span class="accent">the app</span></h1>'+
+  '<p class="dim">Give <strong>Training schema by Ali</strong> to someone else. They get the empty app — your plans and sessions stay only on your phone.</p>'+
+  '<div class="card" style="text-align:center"><p class="black" style="font-size:19px;margin:0 0 10px">Scan to get the app</p>'+
+  '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQMAAADS6sNKAAAABlBMVEURERH////YdsArAAACBklEQVR42u2bQW7FIAxErXIAjsTVcyQOEIk24LFB7aardqJh8b+SsMrT2GOb2PjVukz7tV/7/9P+br5aL8Paul2ev9vmJZ5/3bs+7HdL+/92/8O3LNaLr9VJ9bbJdz5dzOc+8aXkO8XpVLsZpHubP+iubvHl5hsyrTNIm0HY4vsW/V71+QncD2nxfUn+RXzOJLz8lfIvNd/TP//wI//MzHdb3+KzSzfrKb1PPr6326iQ84ScpS9KZemXmG/Uuiv/Pmir+yvkZOmXNT67Q4aNytR7ND7Elzb/hkxR+haQnjnZpF/y+JwR+Em9sz6ygJyRWnxJ69/sWmXWHXDSiVt8SfPv9Mo1Y/EdjQ80oRWfyfsbGaR9tIDWpJdL6l/R8kUTGvciSPulFfUnqfW7ZHqE5kTrnWjx5fVXV2RYL5fCRIenFl9if7XMMSBvA8FQt/wzcf2bR692TWeTMnOy3idn/btGRx6LMVBAzyNGxOLLyfcY6B+tqzhOqfqXmW/bTl2V4+gVpkvKv8z1796GRFT2qjeslfRL65999QQapW8vY5e43idlf2Ou1rOdlQ+K5r9v8M85ZBjbIY4tSDf5Z2L/vJ1v91rXz9cd4Vp8ufliPtjQs4T7MvUn36Ffr4SPSaG7a+mXPf+C9G6nB2om5V96/xxT/ZVwa3z6q/NXr6h/9f279ms/1f5PmmGTPzOUYYYAAAAASUVORK5CYII=" alt="QR code for Training schema by Ali" style="width:min(72vw,300px);height:auto;border-radius:12px;background:#fff;padding:8px">'+
+  '<p class="small dim" style="margin:10px 0 0">Point a phone camera at this code.</p></div>'+
+  '<div class="card mt"><label class="label" for="share-link">Share link</label>'+
+  '<input class="input" id="share-link" readonly value="'+SHARE_URL+'" onclick="this.select()">'+
+  '<div class="grid2 mt"><button type="button" class="primary" data-action="share-app">Share…</button>'+
+  '<button type="button" class="ghost" data-action="copy-link">Copy link</button></div>'+
+  (ui.notice?'<p class="small accent" style="margin:10px 0 0">'+esc(ui.notice)+"</p>":"")+'</div>'+
+  '<div class="card mt"><p class="black" style="margin:0 0 8px">How they install it</p>'+
+  '<p class="small dim" style="margin:0"><strong>iPhone:</strong> open the link in Safari → Share → Add to Home Screen.<br>'+
+  '<strong>Android:</strong> open the link in Chrome → ⋮ menu → Add to Home screen / Install app.<br><br>'+
+  'Each person\'s plans save on their own phone. Developed by Ali Bozorgmehr · @ali.science.fitness</p></div>';
+}
 function render(){
   var content="";
   if(ui.tab==="plans"){
@@ -1987,7 +2004,8 @@ function render(){
   else if(ui.tab==="history")content=renderHistory();
   else if(ui.tab==="gyms")content=renderGyms();
   else if(ui.tab==="backup")content=renderBackup();
-  var tabs=[["plans","Plans"],["train","Train"],["history","History"],["gyms","Gyms"],["backup","Backup"]];
+  else if(ui.tab==="share")content=renderShare();
+  var tabs=[["plans","Plans"],["train","Train"],["history","History"],["gyms","Gyms"],["backup","Backup"],["share","Share"]];
   document.getElementById("app").innerHTML='<main class="wrap">'+resumeBanner()+content+"</main>"+
     '<nav class="bottom-nav" aria-label="Main"><div class="bottom-nav-inner">'+
     tabs.map(function(tab){
@@ -2117,7 +2135,14 @@ document.addEventListener("click",function(event){
   var dayId=el.getAttribute("data-day-id")?Number(el.getAttribute("data-day-id")):null;
   var exerciseId=el.getAttribute("data-exercise-id")?Number(el.getAttribute("data-exercise-id")):null;
   ui.error="";
-  if(action==="tab"){
+  if(action==="share-app"){
+    var shareData={title:"Training schema by Ali",text:"Training schema by Ali — write your training plans and log your weights:",url:SHARE_URL};
+    if(navigator.share){navigator.share(shareData).catch(function(){});}
+    else if(navigator.clipboard){navigator.clipboard.writeText(SHARE_URL).then(function(){ui.notice="Link copied — paste it anywhere to share.";renderPreserveScroll();});}
+  }else if(action==="copy-link"){
+    if(navigator.clipboard){navigator.clipboard.writeText(SHARE_URL).then(function(){ui.notice="Link copied ✓";renderPreserveScroll();}).catch(function(){ui.notice="Copy failed — long-press the link above to copy it.";renderPreserveScroll();});}
+    else{ui.notice="Long-press the link above to copy it.";renderPreserveScroll();}
+  }else if(action==="tab"){
     ui.tab=el.getAttribute("data-tab");
     if(ui.tab==="plans")ui.selectedPlanId=null;
     ui.gymStep=null;ui.confirmKey="";render();window.scrollTo(0,0);
