@@ -176,6 +176,19 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
+var APP_VERSION="2026-12-26.2";
+(function(){
+  try{
+    if(!/^https?:$/.test(location.protocol))return;
+    fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
+      var m=t.match(/APP_VERSION="([^"]+)"/);
+      if(m&&m[1]!==APP_VERSION&&sessionStorage.getItem("app-updated-to")!==m[1]){
+        sessionStorage.setItem("app-updated-to",m[1]);
+        location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
 "use strict";
 var SEED = {"version":1,"gyms":[],"plans":[],"sessions":[],"draft":null,"lastGymId":null,"nextIds":{"gym":1,"plan":1,"day":1,"exercise":1,"session":1,"sessionExercise":1}};
 var STORAGE_KEY = "my-schema:v1";
@@ -1083,7 +1096,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 26 Dec 2026 · auto-update</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
