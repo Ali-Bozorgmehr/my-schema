@@ -1508,12 +1508,18 @@ function renderDraft(){
     (ui.autosavedAt?"Saved ✓ "+fmtTime(ui.autosavedAt)+" — autosaves as you type, safe to exit the app":
       "Autosaves as you type — safe to exit the app, your numbers stay")+"</p>"+
     '<p class="dim">'+(draft.sessionId!==null?
-      "Editing this logged session only — your other sessions stay unchanged.":
+      "Editing this logged session: you can change the gym, date, session notes, and every exercise — name, equipment, gym, sets, weights, reps and note — or add/remove exercises and sets. Then tap Save changes. Your other sessions stay unchanged.":
       "Last time's weights are already filled in under each exercise — for the equipment you pick: dumbbell, barbell, machine, cable or body weight. Body weight shows only reps, no weight. Change only the set that changed: the other sets keep last time's weights exactly as shown. Then save: this becomes a new dated session and last time stays untouched, so your progress graph keeps every step.")+"</p>"+
     '<div class="card mt" style="border:2px solid rgba(255,106,0,.6);background:var(--accent-dim);display:flex;align-items:center;gap:12px">'+
     '<div style="min-width:0;flex:1"><p class="tiny black accent" style="text-transform:uppercase;letter-spacing:.12em;margin:0">Gym today</p>'+
     '<p class="black" style="font-size:24px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+
-    esc(draft.gymName||"No gym chosen")+'</p></div><button type="button" class="ghost" data-action="change-gym">Change gym</button></div>'+
+    esc(draft.gymName||"No gym chosen")+'</p></div></div>'+
+    '<div class="field mt"><label class="label" for="session-gym">'+(draft.sessionId!==null?"Session gym — change it here":"Gym")+'</label>'+
+    '<select class="input" id="session-gym" data-draft-gym aria-label="Session gym">'+
+    (draft.gymName&&!state.gyms.some(function(g){return normalizeName(g.name)===normalizeName(draft.gymName);})?
+      '<option value="name:'+esc(draft.gymName)+'" selected>'+esc(draft.gymName)+"</option>":"")+
+    state.gyms.map(function(g){return '<option value="'+g.id+'"'+(normalizeName(g.name)===normalizeName(draft.gymName)?" selected":"")+">"+esc(g.name)+"</option>";}).join("")+
+    '<option value="__add">+ Add a gym…</option></select></div>'+
     '<div class="field mt"><label class="label" for="session-date">Date</label>'+
     '<input class="input" id="session-date" type="date" aria-label="Date" value="'+esc(draft.date)+'" data-draft-field="date"></div>'+
     '<div class="total-bar"><span class="small black" style="text-transform:uppercase;letter-spacing:.04em" id="draft-total-label">'+
@@ -1750,8 +1756,19 @@ function renderHistory(){
     });
     html+="</ul>";
   }
-  html+='<h2 class="section-title">Sessions</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">';
-  state.sessions.forEach(function(session){
+  var visibleSessions=state.sessions.filter(function(session){
+    if(h.gym&&normalizeName(session.gymName)!==normalizeName(h.gym)&&
+      !session.exercises.some(function(ex){return normalizeName(ex.gymName||session.gymName)===normalizeName(h.gym);}))return false;
+    if(h.exercise&&!session.exercises.some(function(ex){return matchesExercise(exerciseIdentity(h.exercise,null),ex);}))return false;
+    if(h.equipment!=="all"&&!session.exercises.some(function(ex){
+      return h.equipment==="unset"?ex.equipment===null:ex.equipment===h.equipment;}))return false;
+    return true;
+  });
+  html+='<h2 class="section-title">Sessions'+(visibleSessions.length!==state.sessions.length?
+    ' <span class="small dim">('+visibleSessions.length+" of "+state.sessions.length+" shown)</span>":"")+
+    '</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">';
+  if(visibleSessions.length===0)html+='<li class="inner-card dim">No sessions match these filters.</li>';
+  visibleSessions.forEach(function(session){
     var open=h.openId===session.id,labels=exerciseLabels(session.exercises);
     html+='<li class="card"><button type="button" class="session-toggle" data-action="toggle-session" data-session-id="'+session.id+
       '" aria-expanded="'+open+'" aria-label="'+(open?"Hide":"Show")+" session "+esc(session.planName)+" on "+esc(fmtDate(session.date))+'">'+
@@ -1760,7 +1777,9 @@ function renderHistory(){
       '</span><strong class="accent">'+sessionTotalText(session)+"</strong></span>"+
       '<span class="small dim" style="display:block;margin-top:4px">'+esc(fmtDate(session.date))+
       (session.gymName?" · "+esc(session.gymName):"")+" · "+exerciseCount(session.exercises)+
-      (exerciseCount(session.exercises)===1?" exercise":" exercises")+" · tap to "+(open?"hide":"show")+"</span></button>";
+      (exerciseCount(session.exercises)===1?" exercise":" exercises")+" · tap to "+(open?"hide":"show")+"</span></button>"+
+      '<button type="button" class="small-btn accent-border mt-sm" data-action="edit-session" data-session-id="'+session.id+
+      '" aria-label="Edit session on '+esc(fmtDate(session.date))+'">✎ Edit session</button>';
     if(open){
       if(session.notes)html+='<p class="small dim">'+esc(session.notes)+"</p>";
       html+='<ol style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:9px">';
@@ -2544,7 +2563,18 @@ document.addEventListener("focusin",function(event){
 });
 document.addEventListener("change",function(event){
   var el=event.target;
-  if(el.hasAttribute("data-previous-plan")){
+  if(el.hasAttribute("data-draft-gym")){
+    if(!state.draft)return;
+    if(el.value==="__add"){ui.gymStep={planId:state.draft.planId,dayId:state.draft.dayId,returnTab:"train",forDraft:true,selectedId:state.draft.gymId,selectedName:state.draft.gymName};render();window.scrollTo(0,0);return;}
+    var dgym=el.value.indexOf("name:")===0?{id:null,name:el.value.slice(5)}:gymById(Number(el.value));
+    if(!dgym)return;
+    var oldName=state.draft.gymName;
+    state.draft.gymId=dgym.id;state.draft.gymName=dgym.name;
+    state.draft.exercises.forEach(function(ex){
+      if(normalizeName(ex.gymName)===normalizeName(oldName)){ex.gymId=dgym.id;ex.gymName=dgym.name;}
+    });
+    saveState();renderPreserveScroll();
+  }else if(el.hasAttribute("data-previous-plan")){
     if(el.value){ui.selectedPlanId=Number(el.value);ui.planEditing=false;render();window.scrollTo(0,0);}
   }else if(el.hasAttribute("data-history-field")){
     ui.history[el.getAttribute("data-history-field")]=el.value;
