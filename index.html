@@ -646,7 +646,7 @@ function lastPerformance(exerciseName,gymName,opts){
           " · "+fmtDate(session.date)+(exGym?" · "+exGym:""),
         date:session.date,gym:exGym,max:metrics.max,volume:metrics.volume,
         averageWeight:metrics.averageWeight,totalReps:metrics.totalReps,bestSet:metrics.bestSet,
-        sameGym:sameGym,equipment:ex.equipment
+        sameGym:sameGym,equipment:ex.equipment,note:ex.note||""
       };
       if(sameGym)return entry;
       if(!fallback)fallback=entry;
@@ -722,6 +722,7 @@ function applyLast(ex,last){
   ex.lastMax=last?last.max:null;
   ex.lastSameGym=last?last.sameGym:false;
   ex.lastEquipment=last?last.equipment:null;
+  ex.lastNote=last?last.note||"":"";
   return ex;
 }
 function draftExerciseFromPlan(ex,gym){
@@ -745,7 +746,7 @@ function draftExerciseFromPlan(ex,gym){
   return applyLast({
     name:ex.name,planExerciseId:ex.id,equipment:equipment,equipmentTouched:false,setsTouched:false,
     gymId:gym.id,gymName:gym.name,supersetGroup:ex.supersetGroup,
-    targetSets:ex.targetSets,targetReps:ex.targetReps,sets:prefillSets(last,ex.targetSets,ex.targetReps)
+    targetSets:ex.targetSets,targetReps:ex.targetReps,note:"",sets:prefillSets(last,ex.targetSets,ex.targetReps)
   },last);
 }
 function planSourceExercises(plan,day){
@@ -840,7 +841,7 @@ function draftFromSession(session){
       return applyLast({
         name:ex.name,planExerciseId:ex.planExerciseId,equipment:ex.equipment,
         equipmentTouched:true,setsTouched:true,gymId:ex.gymId,gymName:ex.gymName,
-        supersetGroup:ex.supersetGroup,targetSets:ex.targetSets,targetReps:ex.targetReps,
+        supersetGroup:ex.supersetGroup,targetSets:ex.targetSets,targetReps:ex.targetReps,note:ex.note||"",
         sets:ex.sets.map(function(s){return{
           weight:s.weightKg===null||s.weightKg===undefined?"":String(s.weightKg),
           reps:s.reps===null||s.reps===undefined?"":String(s.reps)};})
@@ -1059,8 +1060,11 @@ function renderPlans(){
   if(state.plans.length===0)html+='<p class="dim">Write your first plan with its training days — Day 1, Day 2, Day 3 — add each day\'s exercises with sets and reps, then log the weight you use each time, at whichever gym you train.</p>';
   if(active.length)html+='<h2 class="section-title">'+(active.length===1?"Current plan":"Active plans")+'</h2><ul style="list-style:none;padding:0;margin:0;display:grid;gap:12px">'+
     active.map(planCard).join("")+"</ul>";
-  if(finished.length)html+='<details style="margin-top:26px"><summary class="ghost full" style="list-style:none;cursor:pointer;font-size:17px;font-weight:900;padding:14px 16px">Previous plans ('+finished.length+') — tap to show</summary><ul style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px;opacity:.86">'+
-    finished.map(planCard).join("")+"</ul></details>";
+  if(finished.length)html+='<div class="field" style="margin-top:26px"><label class="label" for="previous-plans">Previous plans</label>'+
+    '<select class="input" id="previous-plans" data-previous-plan aria-label="Previous plans, choose one to open" style="font-size:17px;font-weight:900;min-height:56px">'+
+    '<option value="">Previous plans ('+finished.length+') — choose one ▾</option>'+
+    finished.map(function(plan){return '<option value="'+plan.id+'">'+esc(plan.name)+" · started "+esc(fmtDate(plan.startDate))+"</option>";}).join("")+
+    "</select></div>";
   if(ui.newPlanOpen||state.plans.length===0){
     html+='<form class="form-card" data-form="new-plan"><h2>New plan</h2>'+
       '<div class="field"><label class="label" for="plan-name">Plan name</label>'+
@@ -1567,6 +1571,7 @@ function renderDraft(){
     }
     if(ex.name.trim())html+='<button type="button" class="small-btn accent-border mt-sm" data-action="open-progress" data-name="'+esc(ex.name.trim())+
       '" data-plan-exercise-id="'+(ex.planExerciseId||"")+'">↗ Progress graph</button>';
+    if(ex.lastNote)html+='<p class="small dim" style="margin:8px 0 0">📝 Last time note: '+esc(ex.lastNote)+"</p>";
     html+='<div class="train-actions" style="padding-left:48px;margin-top:12px">'+
       equipmentSelector(ex.equipment,"draft-equipment",'data-index="'+i+'"',
         "Equipment for "+(ex.name||"exercise "+labels[i]));
@@ -1636,7 +1641,10 @@ function renderDraft(){
       html+="</div>";
     });
     html+='<button type="button" class="small-btn mt-sm" data-action="add-set" data-index="'+i+
-      '" aria-label="Add set to '+esc(ex.name)+'">+ Add set</button></div>';
+      '" aria-label="Add set to '+esc(ex.name)+'">+ Add set</button>'+
+      '<div class="field"><label class="label" for="ex-note-'+i+'">Note for this exercise (optional)</label>'+
+      '<input class="input" id="ex-note-'+i+'" aria-label="Note for '+esc(ex.name)+'" placeholder="e.g. seat height 4, pain in left shoulder" value="'+esc(ex.note||"")+
+      '" data-draft-exercise-note="'+i+'" autocomplete="off"></div></div>';
     if(lastSuper&&isSuper){
       var superMembers=draft.exercises.filter(function(e){return e.supersetGroup===ex.supersetGroup;});
       html+='<p class="small bold accent train-actions" style="padding-left:48px">Superset '+
@@ -1774,7 +1782,8 @@ function renderHistory(){
             var v=setVolume(s.weightKg,s.reps);
             return (s.weightKg===null||s.weightKg===undefined?"–":s.weightKg)+"×"+
               (s.reps===null||s.reps===undefined?"–":s.reps)+(v>0?" ("+fmtKg(v)+")":"");
-          }).join(" · "))+"</p></div>"+
+          }).join(" · "))+"</p>"+
+          (ex.note?'<p class="small dim" style="margin:4px 0 0">📝 '+esc(ex.note)+"</p>":"")+"</div>"+
           '<strong class="accent">'+(bw?m.totalReps+" reps":fmtKg(m.volume))+"</strong></div></li>";
       });
       html+='</ol><div class="flex wrap-flex gap mt"><button type="button" class="small-btn" data-action="edit-session" data-session-id="'+session.id+'">Edit session</button>';
@@ -2032,7 +2041,7 @@ function saveSession(){
     exercises:draft.exercises.map(function(ex){
       return {id:nextId("sessionExercise"),name:ex.name.trim(),planExerciseId:ex.planExerciseId,
         equipment:ex.equipment,gymId:ex.gymId,gymName:ex.gymName,supersetGroup:ex.supersetGroup,
-        targetSets:ex.targetSets,targetReps:ex.targetReps,
+        targetSets:ex.targetSets,targetReps:ex.targetReps,note:(ex.note||"").trim(),
         sets:ex.sets.map(function(s){
           var p=parseDraftSet(s);
           // Body weight saves reps only. The hidden draft weights are not
@@ -2271,7 +2280,7 @@ document.addEventListener("click",function(event){
     state.draft.exercises.push(applyLast({
       name:"",planExerciseId:null,equipment:null,equipmentTouched:false,setsTouched:false,
       gymId:state.draft.gymId,gymName:state.draft.gymName,supersetGroup:null,
-      targetSets:null,targetReps:"",sets:[{weight:"",reps:""}]},null));
+      targetSets:null,targetReps:"",note:"",sets:[{weight:"",reps:""}]},null));
     saveState();render();
     var inputs=document.querySelectorAll("[data-draft-exercise-name]");
     var lastInput=inputs[inputs.length-1];
@@ -2498,6 +2507,9 @@ document.addEventListener("input",function(event){
   }else if(el.hasAttribute("data-draft-field")){
     state.draft[el.getAttribute("data-draft-field")]=el.value;
     saveState();updateAutosaveLabel();
+  }else if(el.hasAttribute("data-draft-exercise-note")){
+    var exn=state.draft.exercises[Number(el.getAttribute("data-draft-exercise-note"))];if(!exn)return;
+    exn.note=el.value;saveState();updateAutosaveLabel();
   }else if(el.hasAttribute("data-draft-exercise-name")){
     var ni=Number(el.getAttribute("data-draft-exercise-name"));
     var nex=state.draft.exercises[ni];if(!nex)return;
@@ -2532,7 +2544,9 @@ document.addEventListener("focusin",function(event){
 });
 document.addEventListener("change",function(event){
   var el=event.target;
-  if(el.hasAttribute("data-history-field")){
+  if(el.hasAttribute("data-previous-plan")){
+    if(el.value){ui.selectedPlanId=Number(el.value);ui.planEditing=false;render();window.scrollTo(0,0);}
+  }else if(el.hasAttribute("data-history-field")){
     ui.history[el.getAttribute("data-history-field")]=el.value;
     renderPreserveScroll();
   }else if(el.hasAttribute("data-progress-field")){
