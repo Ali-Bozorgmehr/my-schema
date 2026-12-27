@@ -662,9 +662,12 @@ function lastPerformance(exerciseName,gymName,opts){
         sameGym:sameGym,equipment:ex.equipment,note:ex.note||""
       };
       if(sameGym)return entry;
-      // Previous weights are gym-specific: when a gym is chosen, never
-      // fall back to another gym's weights.
-      if(!gymName&&(opts.gymId===null||opts.gymId===undefined)&&!fallback)fallback=entry;
+      // Machine and cable weights differ between gyms, so previous
+      // weights for them come only from the chosen gym. Barbell,
+      // dumbbell and body weight are the same everywhere, so their
+      // last time may come from any gym.
+      var freeEquipment=["barbell","dumbbell","bodyweight"].indexOf(ex.equipment)>=0;
+      if(!fallback&&(!gymName&&(opts.gymId===null||opts.gymId===undefined)||freeEquipment))fallback=entry;
     }
   }
   return fallback;
@@ -1098,7 +1101,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 27 Dec 2026 · gym weights only</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 27 Dec 2026 · machine/cable per gym</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1588,7 +1591,7 @@ function renderDraft(){
     }else if(draft.sessionId===null){
       html+='<p class="small dim">'+(ex.equipment?
         "No "+equipmentLabel(ex.equipment).toLowerCase()+" session for this exercise yet — after saving, these "+(bw?"reps":"weights")+" become “last time” for "+equipmentLabel(ex.equipment).toLowerCase()+".":
-        "First time at "+esc(draft.gymName||"this gym")+" for this exercise — no previous weights from other gyms are shown. After saving, these weights become “last time” at "+esc(draft.gymName||"this gym")+".")+"</p>";
+        "First time at "+esc(draft.gymName||"this gym")+" for this exercise — machine and cable weights from other gyms are not shown. After saving, these weights become “last time” at "+esc(draft.gymName||"this gym")+".")+"</p>";
     }
     if(ex.name.trim())html+='<button type="button" class="small-btn accent-border mt-sm" data-action="open-progress" data-name="'+esc(ex.name.trim())+
       '" data-plan-exercise-id="'+(ex.planExerciseId||"")+'">↗ Progress graph</button>';
