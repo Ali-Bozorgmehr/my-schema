@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-26.4";
+var APP_VERSION="2026-12-27.1";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -662,7 +662,9 @@ function lastPerformance(exerciseName,gymName,opts){
         sameGym:sameGym,equipment:ex.equipment,note:ex.note||""
       };
       if(sameGym)return entry;
-      if(!fallback)fallback=entry;
+      // Previous weights are gym-specific: when a gym is chosen, never
+      // fall back to another gym's weights.
+      if(!gymName&&(opts.gymId===null||opts.gymId===undefined)&&!fallback)fallback=entry;
     }
   }
   return fallback;
@@ -1096,7 +1098,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 26 Dec 2026 · Share tab</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 27 Dec 2026 · gym weights only</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1586,7 +1588,7 @@ function renderDraft(){
     }else if(draft.sessionId===null){
       html+='<p class="small dim">'+(ex.equipment?
         "No "+equipmentLabel(ex.equipment).toLowerCase()+" session for this exercise yet — after saving, these "+(bw?"reps":"weights")+" become “last time” for "+equipmentLabel(ex.equipment).toLowerCase()+".":
-        "First time logging this exercise — after saving, these weights become “last time” for your next session.")+"</p>";
+        "First time at "+esc(draft.gymName||"this gym")+" for this exercise — no previous weights from other gyms are shown. After saving, these weights become “last time” at "+esc(draft.gymName||"this gym")+".")+"</p>";
     }
     if(ex.name.trim())html+='<button type="button" class="small-btn accent-border mt-sm" data-action="open-progress" data-name="'+esc(ex.name.trim())+
       '" data-plan-exercise-id="'+(ex.planExerciseId||"")+'">↗ Progress graph</button>';
