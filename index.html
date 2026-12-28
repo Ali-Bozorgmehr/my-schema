@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-28.1";
+var APP_VERSION="2026-12-28.2";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -942,11 +942,8 @@ function pointSummary(point,points,index,metric){
       point.totalReps+" reps</strong>"+
       (change?' · <strong class="'+cls+'">'+esc(change)+"</strong>":"")+"</p>";
   }
-  return '<p class="small" style="margin:6px 0 0">Volume <strong>'+fmtKg(point.volume)+"</strong>"+
-    (point.averageWeight!==null?" · average <strong>"+fmtKg(point.averageWeight)+"</strong>":"")+
-    (point.max!==null?" · max <strong>"+fmtKg(point.max)+"</strong>":"")+
-    " · <strong>"+point.totalReps+" reps</strong>"+
-    (point.bestSet!==null?" · best set <strong>"+fmtKg(point.bestSet)+"</strong>":"")+
+  return '<p class="small" style="margin:6px 0 0">Total <strong class="accent">'+fmtKg(point.volume)+"</strong>"+
+    (point.max!==null?" · heaviest <strong>"+fmtKg(point.max)+"</strong>":"")+
     (change?' · <strong class="'+cls+'">'+esc(change)+"</strong>":"")+"</p>";
 }
 function chartSvg(points,metric,name){
@@ -1101,7 +1098,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · one by one</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · simple trend</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1956,32 +1953,24 @@ function renderProgressOverlay(){
   if(allPoints.length===0){
     html+='<p class="dim">No sessions with '+esc(p.name)+' logged yet. Train it, register the weights and save — each saved session adds one point here, counting every set. Next time, last time\'s weights are filled in for you to update, and the old session stays exactly as it was.</p>';
   }else{
-    html+='<p class="dim">Effort in each training session, oldest to newest — from every plan where you did '+esc(p.name)+
-      (pMetric!==p.metric
-        ? '. Body weight — progress is reps per session, no kg volume.</p>'
-        : '. Total volume counts every set, so sets at 8, 8, 10 kg → 8, 10, 10 kg show as progress even though the max stayed 10 kg.'+
-          (pMetric!=="reps"&&points.some(function(pt){return isBodyWeight(pt.equipment);})
-            ? ' Body-weight sessions count in Total reps; kg graphs show weighted sessions only.' : "")+"</p>")+
-      metricSelector(pMetric,"progress-metric");
-    if(metricPoints.length){
-      var values=metricPoints.map(function(x){return x.value;});
-      var first=values[0],last=values[values.length-1],best=Math.max.apply(null,values);
-      var maxValues=points.map(function(pt){return pt.max;}).filter(function(v){return v!==null;});
-      var bestMax=maxValues.length?Math.max.apply(null,maxValues):null;
-      var volValues=points.map(function(pt){return metricValue(pt,"volume");}).filter(function(v){return v!==null;});
-      var bestVolume=volValues.length?Math.max.apply(null,volValues):null;
-      html+='<p class="mt"><strong>'+esc(progressMetricLabel(pMetric))+' each session</strong><br>'+
-        '<span class="accent bold" style="font-size:18px">'+esc(metricPoints.map(function(x){
-          return fmtNum(x.value)+(x.point.equipment?" "+equipmentLabel(x.point.equipment):"");
-        }).join(" → "))+" "+(pMetric==="reps"?"reps":"kg")+"</span><br>"+
-        '<span class="small dim">'+points.length+(points.length===1?" session":" sessions")+
-        " · best "+progressMetricLabel(pMetric).toLowerCase()+" "+formatMetricValue(best,pMetric)+
-        (metricPoints.length>=2?" · "+formatMetricValue(first,pMetric)+" → "+formatMetricValue(last,pMetric)+
-          " ("+formatMetricChange(last,first,pMetric)+")":"")+
-        (bestVolume!==null&&pMetric!=="volume"?" · best volume "+fmtKg(bestVolume):"")+
-        (bestMax!==null&&pMetric!=="max"?" · best max "+fmtKg(bestMax):"")+"</span></p>";
+    // Simple view first: one verdict, one chart, sessions. Metric choice
+    // and filters live behind "More detail" so the trend reads at a glance.
+    if(metricPoints.length>=2){
+      var vFirst=metricPoints[0].value,vLast=metricPoints[metricPoints.length-1].value;
+      var vPct=vFirst?Math.round((vLast-vFirst)/vFirst*100):0;
+      var vWord=vPct>2?"Going up ↑":vPct<-2?"Going down ↓":"About the same →";
+      html+='<div class="card mt" style="text-align:center"><p class="black" style="font-size:26px;margin:0">'+vWord+'</p>'+
+        '<p class="dim" style="margin:6px 0 0">'+esc(p.name)+": "+formatMetricValue(vFirst,pMetric)+" → <strong class=\"accent\">"+
+        formatMetricValue(vLast,pMetric)+"</strong> ("+(vPct>0?"+":"")+vPct+"%) · "+points.length+" sessions</p></div>";
+    }else if(metricPoints.length===1){
+      html+='<div class="card mt" style="text-align:center"><p class="black" style="font-size:22px;margin:0">First session logged</p>'+
+        '<p class="dim" style="margin:6px 0 0">'+formatMetricValue(metricPoints[0].value,pMetric)+
+        " — train it again and the trend appears here.</p></div>";
     }
-    html+='<div class="flex wrap-flex gap-sm mt" aria-label="Progress by equipment">'+
+    html+='<details class="card mt"><summary class="black" style="cursor:pointer">More detail — metric &amp; filters ▾</summary>'+
+      '<p class="small dim" style="margin:10px 0 0">Total volume counts every set, so 8, 8, 10 kg → 8, 10, 10 kg is progress even though the max stayed 10 kg.</p>'+
+      metricSelector(pMetric,"progress-metric")+
+      '<div class="flex wrap-flex gap-sm mt" aria-label="Progress by equipment">'+
       [["all","All"]].concat(EQUIPMENT_OPTIONS.map(function(o){return[o.value,o.label];}))
       .concat(hasUnset?[["unset","Not set"]]:[]).map(function(pair){
         return '<button type="button" class="chip'+(p.equipment===pair[0]?" selected":"")+
@@ -1995,7 +1984,7 @@ function renderProgressOverlay(){
       '<select class="input" id="progress-plan" data-progress-field="planDay"><option value="all">All plans &amp; days</option>'+
       planDays.map(function(name){
         return '<option value="'+esc(name)+'"'+(p.planDay===name?" selected":"")+">"+esc(name)+"</option>";
-      }).join("")+"</select></div></div>";
+      }).join("")+"</select></div></div></details>";
     if(points.length===0){
       html+='<p class="dim mt">No '+esc(p.name)+' sessions match these filters yet.</p>';
     }else{
