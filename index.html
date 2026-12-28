@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-28.5";
+var APP_VERSION="2026-12-28.6";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1052,15 +1052,6 @@ function planCard(plan){
   html+='</span><span class="badge '+plan.status+'">'+plan.status.toUpperCase()+"</span></button>";
   if(notDesigned){
     html+='<button type="button" class="primary full mt" data-action="open-plan" data-plan-id="'+plan.id+'">✎ Design this plan</button>';
-  }else if(trainable.length>1){
-    html+='<div class="grid2 mt">'+trainable.map(function(day){
-      return '<button type="button" class="primary" data-action="start-train" data-plan-id="'+plan.id+
-        '" data-day-id="'+day.id+'" aria-label="Train '+esc(plan.name+" "+day.name)+'">Train '+esc(day.name)+"</button>";
-    }).join("")+"</div>";
-  }else{
-    html+='<button type="button" class="primary full mt" data-action="start-train" data-plan-id="'+plan.id+
-      '" data-day-id="'+(trainable[0]?trainable[0].id:"")+'">Train this plan'+
-      (trainable[0]?" · "+esc(trainable[0].name):"")+"</button>";
   }
   html+='<button type="button" class="ghost accent-border full mt-sm" data-action="open-plan-edit" data-plan-id="'+plan.id+
     '" aria-label="Edit plan '+esc(plan.name)+'">✎ Edit / design plan</button></li>';
@@ -1098,7 +1089,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · small toolbar</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · train in Train only</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1149,8 +1140,7 @@ function daySection(plan,day,index){
       '<button type="button" class="ghost" data-action="cancel-edit-day">Cancel</button></div></form>';
   }else{
     html+='<div class="flex wrap-flex gap-sm mt-sm">';
-    if(day.exercises.length)html+='<button type="button" class="small-btn" data-action="start-train" data-plan-id="'+plan.id+
-      '" data-day-id="'+day.id+'">Train '+esc(day.name)+"</button>";
+
     html+='<button type="button" class="small-btn" data-action="edit-day" data-day-id="'+day.id+'">✎ Edit day</button>'+
       '<button type="button" class="small-btn" data-action="move-day" data-plan-id="'+plan.id+'" data-day-id="'+day.id+
       '" data-direction="up" '+(index===0?"disabled":"")+'>↑ Earlier</button>'+
@@ -1400,13 +1390,7 @@ function renderPlanDetail(plan){
     }
     html+="</section>";
   }
-  var trainable=plan.days.filter(function(d){return d.exercises.length>0;});
-  if(trainable.length){
-    html+='<div class="'+(trainable.length>1?"grid2":"")+' mt">'+trainable.map(function(day){
-      return '<button type="button" class="primary full" style="font-size:18px" data-action="start-train" data-plan-id="'+plan.id+
-        '" data-day-id="'+day.id+'">Train '+esc(day.name)+"</button>";
-    }).join("")+"</div>";
-  }
+
   html+='<h2 class="section-title">Days &amp; exercises — tap Edit on anything to change it</h2>';
   if(plan.days.length===0)html+='<p class="dim">No days yet. Add Day 1 below, then add its exercises.</p>';
   plan.days.forEach(function(day,i){html+=daySection(plan,day,i);});
