@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-28.6";
+var APP_VERSION="2026-12-28.7";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -413,7 +413,7 @@ function loadState(){
 var loadError="";
 var state=loadState();
 var ui={
-  tab:"plans",selectedPlanId:null,planEditing:false,newPlanOpen:false,
+  tab:"train",selectedPlanId:null,planEditing:false,newPlanOpen:false,
   editingDayId:null,editingExerciseId:null,addExerciseDayId:null,addDayOpen:false,
   gymStep:null,conflict:null,pendingDraft:!!state.draft,confirmDiscardPending:false,
   notice:"",error:"",autosavedAt:null,confirmKey:"",
@@ -1089,7 +1089,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · train in Train only</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · Train first</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -2060,7 +2060,7 @@ function render(){
   else if(ui.tab==="share")content=renderShare();
   else if(ui.tab==="progress")content=renderProgressTab();
   else if(ui.tab==="more")content=renderMoreTab();
-  var tabs=[["plans","Plans"],["train","Train"],["progress","Progress"],["more","More"]];
+  var tabs=[["train","Train"],["plans","Plans"],["progress","Progress"],["more","More"]];
   document.getElementById("app").innerHTML='<main class="wrap">'+resumeBanner()+content+"</main>"+
     '<nav class="bottom-nav" aria-label="Main"><div class="bottom-nav-inner">'+
     tabs.map(function(tab){
