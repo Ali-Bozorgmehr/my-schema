@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-27.1";
+var APP_VERSION="2026-12-28.1";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -764,7 +764,7 @@ function draftExerciseFromPlan(ex,gym){
   return applyLast({
     name:ex.name,planExerciseId:ex.id,equipment:equipment,equipmentTouched:false,setsTouched:false,
     gymId:gym.id,gymName:gym.name,supersetGroup:ex.supersetGroup,
-    targetSets:ex.targetSets,targetReps:ex.targetReps,note:"",sets:prefillSets(last,ex.targetSets,ex.targetReps)
+    targetSets:ex.targetSets,targetReps:ex.targetReps,note:"",done:false,sets:prefillSets(last,ex.targetSets,ex.targetReps)
   },last);
 }
 function planSourceExercises(plan,day){
@@ -859,7 +859,7 @@ function draftFromSession(session){
       return applyLast({
         name:ex.name,planExerciseId:ex.planExerciseId,equipment:ex.equipment,
         equipmentTouched:true,setsTouched:true,gymId:ex.gymId,gymName:ex.gymName,
-        supersetGroup:ex.supersetGroup,targetSets:ex.targetSets,targetReps:ex.targetReps,note:ex.note||"",
+        supersetGroup:ex.supersetGroup,targetSets:ex.targetSets,targetReps:ex.targetReps,note:ex.note||"",done:!!ex.done,
         sets:ex.sets.map(function(s){return{
           weight:s.weightKg===null||s.weightKg===undefined?"":String(s.weightKg),
           reps:s.reps===null||s.reps===undefined?"":String(s.reps)};})
@@ -1101,7 +1101,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 27 Dec 2026 · machine/cable per gym</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · done check</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1452,7 +1452,7 @@ function renderGymStep(){
     options.unshift({id:step.selectedId,name:step.selectedName});
   }
   var html='<button type="button" class="back-link" data-action="cancel-gym-step">← Back</button>'+
-    '<ol class="steps" aria-label="Session steps"><li class="current">1 · Choose gym</li><li>2 · Register weights</li></ol>'+
+    '<ol class="steps" aria-label="Session steps"><li class="current">1 · Choose gym</li><li>2 · Register weights</li></ol>'+'<p class="notice mt" style="margin:12px 0 0"><strong>Done: '+draft.exercises.filter(function(e){return e.done;}).length+' of '+draft.exercises.length+' exercises</strong>'+(draft.exercises.length&&draft.exercises.every(function(e){return e.done;})?' — all done ✓':'')+'</p>'+
     '<h1 style="margin-top:14px">Which gym <span class="accent">today?</span></h1>'+
     '<p class="dim">'+esc(title)+' — first choose the gym, then you register your weights. Machines differ between gyms, so your weights are remembered per gym and last time\'s weights at this gym are filled in for you.</p>';
   if(ui.error)html+='<p class="error">'+esc(ui.error)+"</p>";
@@ -1562,7 +1562,10 @@ function renderDraft(){
       (bw?'Body weight · <strong style="color:#fff" id="ex-volume-'+i+'">'+draftExerciseReps(ex)+" reps</strong>"
          :'Volume <strong style="color:#fff" id="ex-volume-'+i+'">'+fmtKg(vol)+"</strong>")+"</p></div>"+
       '<button type="button" class="small-btn danger" data-action="remove-draft-exercise" data-index="'+i+
-      '" aria-label="Remove '+esc(ex.name||"exercise")+' from session">Remove</button></div>';
+      '" aria-label="Remove '+esc(ex.name||"exercise")+' from session">Remove</button></div>'+
+      '<button type="button" class="'+(ex.done?"primary":"ghost accent-border")+' full mt-sm" data-action="toggle-done" data-index="'+i+
+      '" aria-pressed="'+!!ex.done+'" aria-label="Mark '+esc(ex.name||"exercise")+(ex.done?" as not done":" as done")+'">'+
+      (ex.done?"✓ Done":"☐ Mark as done")+"</button>";
     if(ex.lastLabel){
       if(bw){
         var lastRepsText=ex.lastSets.map(function(ls){return ls.reps||"–";}).join(", ");
@@ -1795,7 +1798,9 @@ function renderHistory(){
       '</span><strong class="accent">'+sessionTotalText(session)+"</strong></span>"+
       '<span class="small dim" style="display:block;margin-top:4px">'+esc(fmtDate(session.date))+
       (session.gymName?" · "+esc(session.gymName):"")+" · "+exerciseCount(session.exercises)+
-      (exerciseCount(session.exercises)===1?" exercise":" exercises")+" · tap to "+(open?"hide":"show")+"</span></button>"+
+      (exerciseCount(session.exercises)===1?" exercise":" exercises")+
+      (session.exercises.some(function(e){return e.done;})?" · ✓ "+session.exercises.filter(function(e){return e.done;}).length+" done":"")+
+      " · tap to "+(open?"hide":"show")+"</span></button>"+
       '<button type="button" class="small-btn accent-border mt-sm" data-action="edit-session" data-session-id="'+session.id+
       '" aria-label="Edit session on '+esc(fmtDate(session.date))+'">✎ Edit session</button>';
     if(open){
@@ -1807,7 +1812,7 @@ function renderHistory(){
         html+='<li class="inner-card'+(ex.supersetGroup!==null&&/[A-Z]$/.test(labels[i]||"")?" superset-card":"")+'">'+
           '<div class="exercise-row"><span class="ex-label">'+esc(labels[i])+'</span><div style="min-width:0;flex:1">'+
           '<button type="button" class="ex-name" data-action="open-progress" data-name="'+esc(ex.name)+
-          '" data-plan-exercise-id="'+(ex.planExerciseId||"")+'">'+esc(ex.name)+'</button>'+
+          '" data-plan-exercise-id="'+(ex.planExerciseId||"")+'">'+(ex.done?"✓ ":"")+esc(ex.name)+'</button>'+
           '<p class="small dim" style="margin:2px 0 0">'+(bw
             ? m.totalReps+" reps "
             : "volume "+fmtKg(m.volume)+" · average "+
@@ -2096,7 +2101,7 @@ function saveSession(){
     exercises:draft.exercises.map(function(ex){
       return {id:nextId("sessionExercise"),name:ex.name.trim(),planExerciseId:ex.planExerciseId,
         equipment:ex.equipment,gymId:ex.gymId,gymName:ex.gymName,supersetGroup:ex.supersetGroup,
-        targetSets:ex.targetSets,targetReps:ex.targetReps,note:(ex.note||"").trim(),
+        targetSets:ex.targetSets,targetReps:ex.targetReps,note:(ex.note||"").trim(),done:!!ex.done,
         sets:ex.sets.map(function(s){
           var p=parseDraftSet(s);
           // Body weight saves reps only. The hidden draft weights are not
@@ -2315,6 +2320,11 @@ document.addEventListener("click",function(event){
     applyLast(ex2,last2);saveState();renderPreserveScroll();
   }else if(action==="cancel-add-gym-exercise"){
     ui.addGymForExercise=null;renderPreserveScroll();
+  }else if(action==="toggle-done"){
+    if(!state.draft)return;
+    var di=Number(el.getAttribute("data-index"));
+    state.draft.exercises[di].done=!state.draft.exercises[di].done;
+    saveState();renderPreserveScroll();
   }else if(action==="remove-draft-exercise"){
     if(!state.draft)return;
     var ri=Number(el.getAttribute("data-index")),removed=state.draft.exercises[ri];
@@ -2342,7 +2352,7 @@ document.addEventListener("click",function(event){
     state.draft.exercises.push(applyLast({
       name:"",planExerciseId:null,equipment:null,equipmentTouched:false,setsTouched:false,
       gymId:state.draft.gymId,gymName:state.draft.gymName,supersetGroup:null,
-      targetSets:null,targetReps:"",note:"",sets:[{weight:"",reps:""}]},null));
+      targetSets:null,targetReps:"",note:"",done:false,sets:[{weight:"",reps:""}]},null));
     saveState();render();
     var inputs=document.querySelectorAll("[data-draft-exercise-name]");
     var lastInput=inputs[inputs.length-1];
