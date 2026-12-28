@@ -1101,7 +1101,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · done check</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · one by one</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1452,7 +1452,7 @@ function renderGymStep(){
     options.unshift({id:step.selectedId,name:step.selectedName});
   }
   var html='<button type="button" class="back-link" data-action="cancel-gym-step">← Back</button>'+
-    '<ol class="steps" aria-label="Session steps"><li class="current">1 · Choose gym</li><li>2 · Register weights</li></ol>'+'<p class="notice mt" style="margin:12px 0 0"><strong>Done: '+draft.exercises.filter(function(e){return e.done;}).length+' of '+draft.exercises.length+' exercises</strong>'+(draft.exercises.length&&draft.exercises.every(function(e){return e.done;})?' — all done ✓':'')+'</p>'+
+    '<ol class="steps" aria-label="Session steps"><li class="current">1 · Choose gym</li><li>2 · Register weights</li></ol>'+
     '<h1 style="margin-top:14px">Which gym <span class="accent">today?</span></h1>'+
     '<p class="dim">'+esc(title)+' — first choose the gym, then you register your weights. Machines differ between gyms, so your weights are remembered per gym and last time\'s weights at this gym are filled in for you.</p>';
   if(ui.error)html+='<p class="error">'+esc(ui.error)+"</p>";
@@ -1514,6 +1514,9 @@ function renderTrainStart(){
 function renderDraft(){
   var draft=state.draft;
   var labels=exerciseLabels(draft.exercises);
+  var activeIndex=draft.activeExerciseIndex;
+  if(activeIndex<0||activeIndex>=draft.exercises.length)activeIndex=0;
+  draft.activeExerciseIndex=activeIndex;
   var total=draft.exercises.reduce(function(sum,ex){return sum+draftExerciseVolume(ex);},0);
   var supersetVolumes={};
   draft.exercises.forEach(function(ex){
@@ -1543,8 +1546,18 @@ function renderDraft(){
     '<div class="total-bar"><span class="small black" style="text-transform:uppercase;letter-spacing:.04em" id="draft-total-label">'+
     (total>0||!draft.exercises.some(function(e){return isBodyWeight(e.equipment);})?"Total volume":"Total reps (body weight)")+'</span>'+
     '<span class="black" id="draft-total" style="font-size:24px;font-variant-numeric:tabular-nums">'+draftTotalText(draft.exercises)+"</span></div>"+
+    '<p class="notice mt" style="margin:12px 0 0"><strong>Done: '+draft.exercises.filter(function(e){return e.done;}).length+' of '+draft.exercises.length+' exercises</strong>'+(draft.exercises.length&&draft.exercises.every(function(e){return e.done;})?' — all done ✓':'')+'</p>'+
+    '<p class="small dim" style="margin:14px 0 6px">Exercises — tap any number, do them in any order:</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="Choose exercise">'+
+    draft.exercises.map(function(e,j){
+      var active=j===activeIndex;
+      return '<button type="button" class="'+(active?"primary":"ghost")+'" style="min-width:52px;padding:10px 8px" data-action="select-exercise" data-index="'+j+
+        '" aria-pressed="'+active+'" aria-label="Exercise '+esc(labels[j])+" "+esc(e.name||"")+(e.done?", done":"")+'">'+
+        (e.done?"✓ ":"")+esc(labels[j])+"</button>";
+    }).join("")+"</div>"+
     '<ol style="list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px">';
   draft.exercises.forEach(function(ex,i){
+    if(i!==activeIndex)return;
     var bw=isBodyWeight(ex.equipment);
     var vol=draftExerciseVolume(ex),lastMetrics=draftSetsMetrics(ex.lastSets,ex.lastEquipment);
     var prev=draft.exercises[i-1],next=draft.exercises[i+1];
@@ -1680,7 +1693,11 @@ function renderDraft(){
     }
     html+="</li>";
   });
-  html+='</ol><button type="button" class="ghost full mt" data-action="add-draft-exercise">+ Add exercise to this session</button>'+
+  html+='</ol>'+
+    (draft.exercises.length>1?'<div class="grid2 mt">'+
+      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.max(0,activeIndex-1)+'"'+(activeIndex===0?" disabled":"")+'>← Previous</button>'+
+      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.min(draft.exercises.length-1,activeIndex+1)+'"'+(activeIndex>=draft.exercises.length-1?" disabled":"")+'>Next →</button></div>':"")+
+    '<button type="button" class="ghost full mt" data-action="add-draft-exercise">+ Add exercise to this session</button>'+
     '<div class="field mt"><label class="label" for="session-notes">Session notes (optional)</label>'+
     '<input class="input" id="session-notes" value="'+esc(draft.notes)+'" placeholder="e.g. felt strong today" data-draft-field="notes"></div>';
   if(ui.error)html+='<p class="error">'+esc(ui.error)+"</p>";
@@ -2320,11 +2337,20 @@ document.addEventListener("click",function(event){
     applyLast(ex2,last2);saveState();renderPreserveScroll();
   }else if(action==="cancel-add-gym-exercise"){
     ui.addGymForExercise=null;renderPreserveScroll();
+  }else if(action==="select-exercise"){
+    if(!state.draft)return;
+    state.draft.activeExerciseIndex=Number(el.getAttribute("data-index"));
+    saveState();render();window.scrollTo(0,0);
   }else if(action==="toggle-done"){
     if(!state.draft)return;
     var di=Number(el.getAttribute("data-index"));
     state.draft.exercises[di].done=!state.draft.exercises[di].done;
-    saveState();renderPreserveScroll();
+    if(state.draft.exercises[di].done){
+      var nxt=state.draft.exercises.findIndex(function(e,j){return j>di&&!e.done;});
+      if(nxt<0)nxt=state.draft.exercises.findIndex(function(e){return !e.done;});
+      if(nxt>=0)state.draft.activeExerciseIndex=nxt;
+    }
+    saveState();render();window.scrollTo(0,0);
   }else if(action==="remove-draft-exercise"){
     if(!state.draft)return;
     var ri=Number(el.getAttribute("data-index")),removed=state.draft.exercises[ri];
@@ -2353,7 +2379,8 @@ document.addEventListener("click",function(event){
       name:"",planExerciseId:null,equipment:null,equipmentTouched:false,setsTouched:false,
       gymId:state.draft.gymId,gymName:state.draft.gymName,supersetGroup:null,
       targetSets:null,targetReps:"",note:"",done:false,sets:[{weight:"",reps:""}]},null));
-    saveState();render();
+    state.draft.activeExerciseIndex=state.draft.exercises.length-1;
+    saveState();render();window.scrollTo(0,0);
     var inputs=document.querySelectorAll("[data-draft-exercise-name]");
     var lastInput=inputs[inputs.length-1];
     if(lastInput){lastInput.scrollIntoView({block:"center"});lastInput.focus();}
