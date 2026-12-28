@@ -147,7 +147,7 @@ textarea.input{min-height:76px;resize:vertical}
   backdrop-filter:blur(12px);
 }
 .bottom-nav-inner{max-width:672px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.bottom-nav button{padding:13px 2px 12px;font-size:15px;font-weight:900;color:var(--dim)}
+.bottom-nav button{padding:11px 2px 10px;font-size:15px;font-weight:900;color:var(--dim)}
 .bottom-nav button[aria-current="page"]{color:var(--accent)}
 .modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .modal{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px}
@@ -176,7 +176,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-28.4";
+var APP_VERSION="2026-12-28.5";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1098,7 +1098,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · top margin</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 28 Dec 2026 · small toolbar</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -2054,6 +2054,14 @@ function renderProgressTab(){
   });
   return html+"</ul>";
 }
+function renderMoreTab(){
+  return '<h1>More</h1><p class="dim">Gyms, backup and sharing — kept here so the bottom toolbar stays small.</p>'+
+  '<div style="display:grid;gap:12px;margin-top:16px">'+
+  '<button type="button" class="card" style="text-align:left" data-action="tab" data-tab="gyms"><span class="black" style="font-size:20px">🏋️ Gyms</span><span class="small dim" style="display:block;margin-top:3px">Your saved gyms — add, rename, delete</span></button>'+
+  '<button type="button" class="card" style="text-align:left" data-action="tab" data-tab="backup"><span class="black" style="font-size:20px">💾 Backup</span><span class="small dim" style="display:block;margin-top:3px">Export or import your plans and sessions</span></button>'+
+  '<button type="button" class="card" style="text-align:left" data-action="tab" data-tab="share"><span class="black" style="font-size:20px">🔗 Share</span><span class="small dim" style="display:block;margin-top:3px">QR code and link to give the app to someone</span></button>'+
+  "</div>";
+}
 function render(){
   var content="";
   if(ui.tab==="plans"){
@@ -2066,12 +2074,13 @@ function render(){
   else if(ui.tab==="backup")content=renderBackup();
   else if(ui.tab==="share")content=renderShare();
   else if(ui.tab==="progress")content=renderProgressTab();
-  var tabs=[["plans","Plans"],["train","Train"],["progress","Progress"],["history","History"],["gyms","Gyms"],["backup","Backup"],["share","Share"]];
+  else if(ui.tab==="more")content=renderMoreTab();
+  var tabs=[["plans","Plans"],["train","Train"],["progress","Progress"],["history","History"],["more","More"]];
   document.getElementById("app").innerHTML='<main class="wrap">'+resumeBanner()+content+"</main>"+
     '<nav class="bottom-nav" aria-label="Main"><div class="bottom-nav-inner">'+
     tabs.map(function(tab){
       return '<button type="button" data-action="tab" data-tab="'+tab[0]+'"'+
-        (ui.tab===tab[0]?' aria-current="page"':"")+">"+tab[1]+
+        ((ui.tab===tab[0]||(tab[0]==="more"&&["gyms","backup","share"].indexOf(ui.tab)>=0))?' aria-current="page"':"")+">"+tab[1]+
         (tab[0]==="train"&&state.draft?' <span aria-label="session in progress">●</span>':"")+"</button>";
     }).join("")+"</div></nav>"+renderProgressOverlay()+
     (ui.conflict&&state.draft?
