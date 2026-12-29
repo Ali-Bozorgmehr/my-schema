@@ -177,7 +177,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-29.5";
+var APP_VERSION="2026-12-29.6";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1090,7 +1090,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · day volume progress</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · exercise graphs fit</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -2007,7 +2007,7 @@ function sparkline(values){
   var pts=values.map(function(v,i){
     return (i/(values.length-1)*w).toFixed(1)+","+(h-3-(v-min)/range*(h-6)).toFixed(1);
   }).join(" ");
-  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+" "+h+'" aria-hidden="true" style="flex:0 0 auto">'+
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+" "+h+'" aria-hidden="true" style="display:block;width:84px;max-width:100%">'+
     '<polyline points="'+pts+'" fill="none" stroke="#ff6a00" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 function renderProgressTab(){
@@ -2042,11 +2042,11 @@ function renderProgressTab(){
       verdict=(pct>2?"↑ +"+pct+"%":pct<-2?"↓ "+pct+"%":"→ "+(pct>0?"+":"")+pct+"%");cls=pct>2?"accent":pct<-2?"danger":"dim";}
     var open=ui.progressDay===g.key;
     html+='<li><button type="button" class="card" style="width:100%;max-width:100%;text-align:left;display:block" data-action="progress-day" data-key="'+esc(g.key)+'">'+
-      '<span style="display:flex;align-items:center;gap:12px;width:100%"><span style="min-width:0;flex:1">'+
+      '<span style="display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:12px;width:100%"><span style="min-width:0;flex:1">'+
       '<span class="black" style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(g.day)+' <span class="dim" style="font-size:14px">· '+esc(g.plan)+"</span></span>"+
       '<span class="small dim">'+g.rows.length+(g.rows.length===1?" session":" sessions")+" · last "+fmtKg(vals[vals.length-1])+"</span>"+
       '<span style="display:block;margin-top:2px"><strong class="'+cls+'" style="font-size:17px">'+verdict+"</strong></span></span>"+
-      '<span style="flex:0 0 84px">'+sparkline(vals)+"</span></span></button>";
+      '<span style="width:84px;overflow:hidden">'+sparkline(vals)+"</span></span></button>";
     if(open){
       html+='<div class="card" style="margin-top:8px">'+g.rows.slice().reverse().map(function(r,i,arr){
         var prev=arr[i+1];var ch=prev&&prev.volume?Math.round((r.volume-prev.volume)/prev.volume*100):null;
@@ -2071,10 +2071,10 @@ function renderProgressTab(){
     }
     html+='<li><button type="button" class="card" style="width:100%;max-width:100%;text-align:left;display:block" '+
       'data-action="open-progress" data-name="'+esc(item.name)+'" aria-label="See '+esc(item.name)+' progress graph">'+
-      '<span style="display:flex;align-items:center;gap:12px;width:100%"><span style="min-width:0;flex:1"><span class="black" style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(item.name)+"</span>"+
+      '<span style="display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:12px;width:100%"><span style="min-width:0;flex:1"><span class="black" style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(item.name)+"</span>"+
       '<span class="small dim">'+points.length+(points.length===1?" session":" sessions")+" · last "+esc(fmtDate(item.lastDate))+"</span>"+
       '<span style="display:block;margin-top:2px"><strong class="'+cls+'" style="font-size:17px">'+verdict+"</strong></span></span>"+
-      '<span style="flex:0 0 84px">'+sparkline(values)+"</span></span></button></li>";
+      '<span style="width:84px;overflow:hidden">'+sparkline(values)+"</span></span></button></li>";
   });
   return html+"</ul>";
 }
