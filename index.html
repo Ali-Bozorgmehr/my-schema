@@ -177,7 +177,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-29.3";
+var APP_VERSION="2026-12-29.4";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1090,7 +1090,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · delete + check</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · progress graphs visible</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -2036,12 +2036,12 @@ function renderProgressTab(){
       verdict=(pct>2?"↑ +"+pct+"%":pct<-2?"↓ "+pct+"%":"→ "+(pct>0?"+":"")+pct+"%");
       cls=pct>2?"accent":pct<-2?"danger":"dim";
     }
-    html+='<li><button type="button" class="card" style="width:100%;max-width:100%;overflow:hidden;text-align:left;display:flex;align-items:center;gap:10px" '+
+    html+='<li><button type="button" class="card" style="width:100%;max-width:100%;text-align:left;display:block" '+
       'data-action="open-progress" data-name="'+esc(item.name)+'" aria-label="See '+esc(item.name)+' progress graph">'+
-      '<span style="min-width:0;flex:1"><span class="black" style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(item.name)+"</span>"+
+      '<span style="display:flex;align-items:center;gap:12px;width:100%"><span style="min-width:0;flex:1"><span class="black" style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(item.name)+"</span>"+
       '<span class="small dim">'+points.length+(points.length===1?" session":" sessions")+" · last "+esc(fmtDate(item.lastDate))+"</span>"+
       '<span style="display:block;margin-top:2px"><strong class="'+cls+'" style="font-size:17px">'+verdict+"</strong></span></span>"+
-      sparkline(values)+"</button></li>";
+      '<span style="flex:0 0 84px">'+sparkline(values)+"</span></span></button></li>";
   });
   return html+"</ul>";
 }
