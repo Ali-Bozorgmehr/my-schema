@@ -177,7 +177,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-29.2";
+var APP_VERSION="2026-12-29.3";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -1090,7 +1090,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · progress numbers visible</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · delete + check</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -1528,7 +1528,9 @@ function renderDraft(){
     '<div class="total-bar"><span class="small black" style="text-transform:uppercase;letter-spacing:.04em" id="draft-total-label">'+
     (total>0||!draft.exercises.some(function(e){return isBodyWeight(e.equipment);})?"Total volume":"Total reps (body weight)")+'</span>'+
     '<span class="black" id="draft-total" style="font-size:24px;font-variant-numeric:tabular-nums">'+draftTotalText(draft.exercises)+"</span></div>"+
-    '<p class="notice mt" style="margin:12px 0 0"><strong>Done: '+draft.exercises.filter(function(e){return e.done;}).length+' of '+draft.exercises.length+' exercises</strong>'+(draft.exercises.length&&draft.exercises.every(function(e){return e.done;})?' — all done ✓':'')+'</p>'+
+    '<p class="notice mt" style="margin:12px 0 0"><strong>Done: '+draft.exercises.filter(function(e){return e.done;}).length+' of '+draft.exercises.length+'</strong>'+
+    (draft.exercises.some(function(e){return e.done;})?' · ☑ '+draft.exercises.map(function(e,j){return e.done?labels[j]:null;}).filter(Boolean).join(", "):"")+
+    (draft.exercises.some(function(e){return !e.done;})?' · ☐ left: '+draft.exercises.map(function(e,j){return !e.done?labels[j]:null;}).filter(Boolean).join(", "):" — all done ✓")+'</p>'+
     '<p class="small dim" style="margin:14px 0 6px">Exercises — tap any number, do them in any order:</p>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="Choose exercise">'+
     draft.exercises.map(function(e,j){
@@ -1560,7 +1562,7 @@ function renderDraft(){
       '" aria-label="Remove '+esc(ex.name||"exercise")+' from session">Remove</button></div>'+
       '<button type="button" class="'+(ex.done?"primary":"ghost accent-border")+' full mt-sm" data-action="toggle-done" data-index="'+i+
       '" aria-pressed="'+!!ex.done+'" aria-label="Mark '+esc(ex.name||"exercise")+(ex.done?" as not done":" as done")+'">'+
-      (ex.done?"✓ Done":"☐ Mark as done")+"</button>";
+      (ex.done?"☑ Done":"☐ Check when done")+"</button>";
     if(ex.lastLabel){
       if(bw){
         var lastRepsText=ex.lastSets.map(function(ls){return ls.reps||"–";}).join(", ");
@@ -1677,8 +1679,8 @@ function renderDraft(){
   });
   html+='</ol>'+
     (draft.exercises.length>1?'<div class="grid2 mt">'+
-      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.max(0,activeIndex-1)+'"'+(activeIndex===0?" disabled":"")+'>← Previous</button>'+
-      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.min(draft.exercises.length-1,activeIndex+1)+'"'+(activeIndex>=draft.exercises.length-1?" disabled":"")+'>Next →</button></div>':"")+
+      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.max(0,activeIndex-1)+'"'+(activeIndex===0?" disabled":"")+'>← '+(activeIndex>0?esc(labels[activeIndex-1])+" "+esc(draft.exercises[activeIndex-1].name||""):"")+'</button>'+
+      '<button type="button" class="ghost" data-action="select-exercise" data-index="'+Math.min(draft.exercises.length-1,activeIndex+1)+'"'+(activeIndex>=draft.exercises.length-1?" disabled":"")+'>'+(activeIndex<draft.exercises.length-1?esc(labels[activeIndex+1])+" "+esc(draft.exercises[activeIndex+1].name||""):"")+' →</button></div>':"")+
     '<button type="button" class="ghost full mt" data-action="add-draft-exercise">+ Add exercise to this session</button>'+
     '<div class="field mt"><label class="label" for="session-notes">Session notes (optional)</label>'+
     '<input class="input" id="session-notes" value="'+esc(draft.notes)+'" placeholder="e.g. felt strong today" data-draft-field="notes"></div>';
@@ -1800,8 +1802,12 @@ function renderHistory(){
       (exerciseCount(session.exercises)===1?" exercise":" exercises")+
       (session.exercises.some(function(e){return e.done;})?" · ✓ "+session.exercises.filter(function(e){return e.done;}).length+" done":"")+
       " · tap to "+(open?"hide":"show")+"</span></button>"+
-      '<button type="button" class="small-btn accent-border mt-sm" data-action="edit-session" data-session-id="'+session.id+
-      '" aria-label="Edit session on '+esc(fmtDate(session.date))+'">✎ Edit session</button>';
+      '<div class="flex gap-sm mt-sm"><button type="button" class="small-btn accent-border" data-action="edit-session" data-session-id="'+session.id+
+      '" aria-label="Edit session on '+esc(fmtDate(session.date))+'">✎ Edit session</button>'+
+      (ui.confirmKey==="delete-session-"+session.id?
+        '<button type="button" class="danger-btn" data-action="delete-session" data-session-id="'+session.id+'">Yes, delete</button>'+
+        '<button type="button" class="small-btn" data-action="cancel-confirm">Keep it</button>':
+        '<button type="button" class="small-btn danger" data-action="confirm" data-confirm-key="delete-session-'+session.id+'">🗑 Delete</button>')+"</div>";
     if(open){
       if(session.notes)html+='<p class="small dim">'+esc(session.notes)+"</p>";
       html+='<ol style="list-style:none;padding:0;margin:12px 0 0;display:grid;gap:9px">';
