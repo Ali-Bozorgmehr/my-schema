@@ -177,7 +177,7 @@ textarea.input{min-height:76px;resize:vertical}
 <div id="app"></div>
 <input id="import-file" style="display:none" type="file" accept=".json,application/json" aria-label="Choose a Training schema by Ali backup file">
 <script>
-var APP_VERSION="2026-12-29.6";
+var APP_VERSION="2027-01-01.1";
 (function(){
   try{
     if(!/^https?:$/.test(location.protocol))return;
@@ -348,7 +348,7 @@ function normalizeState(input){
         gymId:ex.gymId===null||ex.gymId===undefined?null:intOr(ex.gymId,null),gymName:str(ex.gymName),
         supersetGroup:ex.supersetGroup===null||ex.supersetGroup===undefined?null:intOr(ex.supersetGroup,null),
         targetSets:ex.targetSets===null||ex.targetSets===undefined?null:Math.min(30,Math.max(1,intOr(ex.targetSets,3))),
-        targetReps:str(ex.targetReps),
+        targetReps:str(ex.targetReps),note:str(ex.note),done:!!ex.done,
         sets:(Array.isArray(ex.sets)&&ex.sets.length?ex.sets:[{weight:"",reps:""}]).map(function(s){
           return {weight:str(s&&s.weight),reps:str(s&&s.reps)};
         }),
@@ -1090,7 +1090,7 @@ function renderPlans(){
   }else{
     html+='<button type="button" class="ghost full" style="margin-top:22px" data-action="show-new-plan">+ New plan</button>';
   }
-  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 29 Dec 2026 · exercise graphs fit</p>';
+  html+='<p class="small dim" style="margin-top:22px">Your plans and sessions are saved on this phone. Use Backup to export a copy.<br>Version 1 Jan 2027 · checks stay + superset one check</p>';
   return html;
 }
 function exerciseForm(plan,day,ex){
@@ -2412,7 +2412,11 @@ document.addEventListener("click",function(event){
   }else if(action==="toggle-done"){
     if(!state.draft)return;
     var di=Number(el.getAttribute("data-index"));
-    state.draft.exercises[di].done=!state.draft.exercises[di].done;
+    var newDone=!state.draft.exercises[di].done;
+    var grp=state.draft.exercises[di].supersetGroup;
+    state.draft.exercises.forEach(function(e){
+      if(e===state.draft.exercises[di]||(grp!==null&&grp!==undefined&&e.supersetGroup===grp))e.done=newDone;
+    });
     if(state.draft.exercises[di].done){
       var nxt=state.draft.exercises.findIndex(function(e,j){return j>di&&!e.done;});
       if(nxt<0)nxt=state.draft.exercises.findIndex(function(e){return !e.done;});
